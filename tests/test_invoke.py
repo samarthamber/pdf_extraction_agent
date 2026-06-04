@@ -106,7 +106,6 @@ def test_invoke_valid_pdf_returns_200():
 
 def test_invoke_response_shape():
     data = _pdf_upload().json()
-    assert data["request_id"] == "req_test"
     assert data["status"] == "processed"
     assert data["is_valid"] is True
     assert "document_type" in data
@@ -115,6 +114,19 @@ def test_invoke_response_shape():
     assert "extraction_warnings" in data
     assert "fields" in data
     assert "suggested_action" in data
+
+
+def test_invoke_file_too_large():
+    # Enforce a small max size via environment variable or just test the default limit (10MB)
+    # We upload an 11MB file to trigger the limit
+    large_file = io.BytesIO(b"\x00" * (11 * 1024 * 1024))
+    response = client.post(
+        "/invoke",
+        data={"request_id": "req_large"},
+        files={"file": ("large.pdf", large_file, "application/pdf")},
+    )
+    assert response.status_code == 413
+    assert "File too large" in response.json()["detail"]
 
 
 def test_invoke_confidence_score_range():

@@ -155,7 +155,7 @@ Fields to extract:
 
 Document text:
 \"\"\"
-{text[:3000]}
+{text[:50000]}
 \"\"\"
 
 Return ONLY a JSON object, no explanation."""
@@ -267,12 +267,12 @@ def parse_fields(
     field_dict = _deterministic_parse(text)
     confidence = _score_confidence(field_dict)
 
-    # Step 2: Groq fallback if confidence is low and we have meaningful text
-    if confidence < 0.6 and len(text.strip()) > 50:
+    # Step 2: Groq parsing if available to extract all details
+    if _GROQ_AVAILABLE and os.getenv("GROQ_API_KEY") and len(text.strip()) > 10:
         groq_fields = _groq_parse(text)
         if groq_fields:
             for key, val in groq_fields.items():
-                if val is not None and key not in field_dict:
+                if val is not None and val != "":
                     field_dict[key] = val
             confidence = _score_confidence(field_dict)
 

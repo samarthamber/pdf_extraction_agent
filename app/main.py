@@ -7,6 +7,7 @@ Endpoints:
     POST /invoke    — upload PDF/image and receive structured extraction
 """
 
+import os
 import time
 from typing import Annotated
 
@@ -23,6 +24,8 @@ from app.parser import parse_fields
 # ---------------------------------------------------------------------------
 
 START_TIME = time.time()
+MAX_FILE_SIZE_MB = int(os.getenv("MAX_FILE_SIZE_MB", "10"))
+MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024
 
 app = FastAPI(
     title="PDF Extraction Agent",
@@ -79,8 +82,22 @@ async def invoke(
             ),
         )
 
+    # Validate file size if available from headers/metadata
+    if file.size is not None and file.size > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File too large. Maximum allowed size is {MAX_FILE_SIZE_MB}MB.",
+        )
+
     # Read bytes
     file_bytes = await file.read()
+
+    # Re-validate file size after reading to handle cases where file.size wasn't populated
+    if len(file_bytes) > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File too large. Maximum allowed size is {MAX_FILE_SIZE_MB}MB.",
+        )
 
     # Extract text
     text, page_count, extraction_warnings = extract_text(file_bytes, filename)

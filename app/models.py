@@ -27,7 +27,6 @@ class ExtractionFields(BaseModel):
 
 
 class InvokeResponse(BaseModel):
-    request_id: str
     status: str
     is_valid: bool
     document_type: str
